@@ -7,11 +7,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..middleware.auth import get_current_user
 from ..models.user import User
-from ..models.instance_settings import (
-    DEFAULT_SHARE_METADATA_DESCRIPTION,
-    DEFAULT_SHARE_METADATA_TITLE,
-    InstanceSettings,
-)
+from ..models.instance_settings import InstanceSettings
 from ..routers.users import require_admin
 from ..schemas.instance_settings import InstanceSettingsUpdate, InstanceSettingsResponse
 from ..services import storage as storage_service
@@ -27,11 +23,7 @@ def get_or_create_instance_settings(db: Session) -> InstanceSettings:
     row = db.query(InstanceSettings).first()
     if row:
         return row
-    row = InstanceSettings(
-        id=_SINGLETON_ID,
-        share_metadata_title=DEFAULT_SHARE_METADATA_TITLE,
-        share_metadata_description=DEFAULT_SHARE_METADATA_DESCRIPTION,
-    )
+    row = InstanceSettings(id=_SINGLETON_ID)
     db.add(row)
     try:
         db.commit()
@@ -63,11 +55,6 @@ def effective_crf_offset(row: InstanceSettings | None) -> int:
     return chosen if chosen is not None else get_crf_offset()
 
 
-def _text_or_default(value, default: str) -> str:
-    """A stored share-preview string, or the built-in default when there is none."""
-    return value if isinstance(value, str) and value else default
-
-
 def _build_response(db: Session, row: InstanceSettings | None, user: User) -> InstanceSettingsResponse:
     """`row` is None before the first PUT creates it, which reads as the defaults."""
     from packages.transcoder.base import level_for_crf_offset
@@ -76,12 +63,6 @@ def _build_response(db: Session, row: InstanceSettings | None, user: User) -> In
     return InstanceSettingsResponse(
         storage_limit_bytes=row.storage_limit_bytes if row else 0,
         storage_used_bytes=storage_service.instance_storage_used_bytes(db),
-        share_metadata_title=_text_or_default(
-            getattr(row, "share_metadata_title", None), DEFAULT_SHARE_METADATA_TITLE
-        ),
-        share_metadata_description=_text_or_default(
-            getattr(row, "share_metadata_description", None), DEFAULT_SHARE_METADATA_DESCRIPTION
-        ),
         upload_part_size_bytes=(
             (row.upload_part_size_bytes if row else 0) if user.is_superadmin else None
         ),
@@ -108,8 +89,8 @@ def get_instance_settings(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Any authenticated member: instance storage limit + current usage and the
-    share-link preview text. Admins also get the upload part size and whether outsiders may download originals.
+    """Any authenticated member: instance storage limit + current usage. Admins
+    also get the upload part size and whether outsiders may download originals.
 
     Read-only: does not create the settings row. Defaults to unlimited (0) and
     automatic part sizing (0) when no row exists yet — only PUT creates the
@@ -128,10 +109,6 @@ def update_instance_settings(
     row = get_or_create_instance_settings(db)
     if body.storage_limit_bytes is not None:
         row.storage_limit_bytes = body.storage_limit_bytes
-    if body.share_metadata_title is not None:
-        row.share_metadata_title = body.share_metadata_title
-    if body.share_metadata_description is not None:
-        row.share_metadata_description = body.share_metadata_description
     if body.upload_part_size_bytes is not None:
         row.upload_part_size_bytes = body.upload_part_size_bytes
     if body.allow_original_downloads is not None:

@@ -61,8 +61,6 @@ export interface User {
 export interface InstanceSettings {
   storage_limit_bytes: number;
   storage_used_bytes: number;
-  share_metadata_title: string;
-  share_metadata_description: string;
   /** Admins only. 0 sizes upload parts from each file; anything else is fixed. */
   upload_part_size_bytes?: number;
   /** Admins only. Whether people outside a project may download originals. */

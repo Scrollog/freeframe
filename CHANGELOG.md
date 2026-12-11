@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Thumbnails fade in** behind a loading shimmer instead of popping in, on the web asset, folder and project cards and in the Premiere panel.
 - **Premiere panel: folders are shown as tiles** with item and subfolder counts.
 
+### Removed
+
+- **Share-link previews in chat apps, as in upstream.** Pasting a `/share/...` or `/s/...` link into Discord, WhatsApp, Slack and similar apps no longer shows a FreeFrame card with a title and description: the share pages no longer emit Open Graph or Twitter card tags. The public `GET /share/{token}/metadata` endpoint, the **Share link preview** fields in **Admin Dashboard → Instance settings**, and the `share_metadata_title`/`share_metadata_description` keys of `/instance/settings` are gone, and so is the `INTERNAL_API_URL` variable that only this preview read (`API_INTERNAL_URL` is unchanged). Any text an administrator had set is dropped by the migration below.
+
 ### Added
 
 - **Premiere panel: multi-select in the asset grid.** Ctrl/Cmd-click, Shift-click or the card checkbox selects several assets to move or delete together.
@@ -38,7 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `2c3d4e5f6a7b`) before deploying a remote transcoding worker. It adds the
   `queued` processing state used while the optional worker is offline and
   joins the existing migration histories.
-- **A database migration is required.** Run `alembic upgrade head` (revision `fb2c3d4e5f6a`) to add secure short codes, configurable public-share metadata, and custom share-link aliases.
+- **A database migration is required.** Run `alembic upgrade head` (revision `fb2c3d4e5f6a`) to add secure short codes and custom share-link aliases.
+- **A database migration is required.** Run `alembic upgrade head` (revision `4e5f6a7b8c9d`) to drop the share-link preview columns (`share_metadata_title`, `share_metadata_description`) from `instance_settings`. Downgrading recreates them with the built-in defaults, not the text that was set.
 
 ### Added
 
@@ -51,7 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Editors can move individual asset versions to trash** from the version selector. The final remaining version and versions still uploading or processing are protected; use asset deletion for the former and wait for processing to finish for the latter.
 - **Share links now have a short public URL** (`/s/<code>`) backed by a random 96-bit code. The short URL preserves all existing share settings, including passwords, expiration, permissions and revocation.
 - **Share links can now use a custom public URL** (`/s/<name>`). Renaming a custom URL never breaks the original random URL, and retired names stay reserved so another link cannot impersonate it later.
-- **Administrators can configure the title and description used in public-share previews** from **Admin Dashboard → Instance settings**. Protected shares intentionally do not expose preview metadata.
 
 ### Fixed
 

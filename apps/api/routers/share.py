@@ -21,11 +21,6 @@ from ..models.share import (
 )
 from ..models.activity import ActivityLog, ActivityAction
 from ..models.branding import ProjectBranding
-from ..models.instance_settings import (
-    DEFAULT_SHARE_METADATA_DESCRIPTION,
-    DEFAULT_SHARE_METADATA_TITLE,
-    InstanceSettings,
-)
 from ..models.asset import AssetVersion, AssetType, MediaFile, ProcessingStatus
 from ..models.comment import Comment, COMMENT_TREE_MAX_DEPTH
 from ..schemas.share import (
@@ -42,7 +37,6 @@ from ..schemas.share import (
     ShareLinkBannerUploadRequest,
     ShareLinkBannerUploadResponse,
     ShareLinkListItem,
-    ShareLinkMetadataResponse,
     ShareLinkResponse,
     ShareLinkUpdate,
     ShareLinkValidateResponse,
@@ -571,32 +565,6 @@ def _share_link_response(
         except Exception:
             response.password_value = None
     return response
-
-
-@router.get(
-    "/share/{token}/metadata",
-    response_model=ShareLinkMetadataResponse,
-    dependencies=[Depends(rate_limit("share_metadata", 30, 60))],
-)
-def get_public_share_metadata(
-    token: str,
-    db: Session = Depends(get_db),
-):
-    """Metadata exposed to social crawlers for publicly accessible shares only."""
-    link = validate_share_link(db, token)
-    if link.visibility == "secure" or link.password_hash:
-        # Never disclose the title or description of protected content to crawlers.
-        raise HTTPException(status_code=404, detail="Share link not found")
-
-    settings_row = db.query(InstanceSettings).first()
-    return ShareLinkMetadataResponse(
-        title=settings_row.share_metadata_title if settings_row else DEFAULT_SHARE_METADATA_TITLE,
-        description=(
-            settings_row.share_metadata_description
-            if settings_row
-            else DEFAULT_SHARE_METADATA_DESCRIPTION
-        ),
-    )
 
 
 def _manages_links(member) -> bool:
