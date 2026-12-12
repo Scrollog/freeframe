@@ -126,15 +126,6 @@ export function InstanceSettingsTab() {
   // Same guard as the storage limit: a second blur while the first save runs.
   const partInFlight = React.useRef(false);
 
-  // Share link preview: the title and description a public share link shows
-  // when it is pasted into another app. Each field saves on blur, like the
-  // storage limit, and follows only its own saved value.
-  const [shareTitle, setShareTitle] = React.useState("");
-  const [shareDescription, setShareDescription] = React.useState("");
-  const [shareSaving, setShareSaving] = React.useState<"title" | "description" | null>(null);
-  const [shareError, setShareError] = React.useState("");
-  const [shareSaved, flashShareSaved] = useSavedFlash();
-
   // Depend on storage_limit_bytes only — NOT the whole `data` object, whose volatile
   // storage_used_bytes changes on every SWR revalidation and would clobber an in-progress edit.
   React.useEffect(() => {
@@ -150,32 +141,6 @@ export function InstanceSettingsTab() {
   React.useEffect(() => {
     if (!brandingLoaded) fetchBranding();
   }, [brandingLoaded, fetchBranding]);
-
-  React.useEffect(() => {
-    if (data) setShareTitle(data.share_metadata_title ?? "");
-  }, [data?.share_metadata_title]);
-
-  React.useEffect(() => {
-    if (data) setShareDescription(data.share_metadata_description ?? "");
-  }, [data?.share_metadata_description]);
-
-  const commitShareMetadata = async (field: "title" | "description") => {
-    if (!data || shareSaving !== null) return;
-    const key = field === "title" ? "share_metadata_title" : "share_metadata_description";
-    const value = (field === "title" ? shareTitle : shareDescription).trim();
-    if (value === (data[key] ?? "")) return;
-    setShareSaving(field);
-    setShareError("");
-    try {
-      const updated = await api.put<InstanceSettings>("/instance/settings", { [key]: value });
-      mutate("/instance/settings", updated, { revalidate: false });
-      flashShareSaved();
-    } catch (err: unknown) {
-      setShareError(err instanceof Error ? err.message : "Failed to save");
-    } finally {
-      setShareSaving(null);
-    }
-  };
 
   // What people outside a project can download. Off by default; members always
   // get the choice. Shown in the select while its PUT is in flight.
@@ -676,52 +641,6 @@ export function InstanceSettingsTab() {
               original.
             </p>
           )}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-sm font-semibold text-text-primary">Share link preview</h2>
-            <p className="mt-1 text-xs text-text-tertiary">
-              Shown when a public share link is sent to another app.
-            </p>
-          </div>
-          {shareSaved && <SavedMark />}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="share-metadata-title" className="text-sm font-medium text-text-secondary">
-            Title
-          </label>
-          <Input
-            id="share-metadata-title"
-            maxLength={255}
-            value={shareTitle}
-            onChange={(e) => setShareTitle(e.target.value)}
-            onBlur={() => void commitShareMetadata("title")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-            placeholder="FreeFrame"
-            disabled={!data || shareSaving !== null}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="share-metadata-description" className="text-sm font-medium text-text-secondary">
-            Description
-          </label>
-          <textarea
-            id="share-metadata-description"
-            rows={3}
-            maxLength={2000}
-            value={shareDescription}
-            onChange={(e) => setShareDescription(e.target.value)}
-            onBlur={() => void commitShareMetadata("description")}
-            placeholder="Collaborative media review and approval platform"
-            disabled={!data || shareSaving !== null}
-            className="flex w-full resize-none rounded-md border border-border bg-bg-secondary px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary outline-none focus:border-border-focus disabled:cursor-not-allowed disabled:opacity-50"
-          />
-          {shareError && <p className="text-xs text-status-error">{shareError}</p>}
         </div>
       </section>
 

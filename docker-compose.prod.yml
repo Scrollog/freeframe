@@ -236,8 +236,6 @@ services:
       # browser resolves against the current origin and Traefik routes. A fetch
       # from inside this container has no origin to resolve it against.
       - API_INTERNAL_URL=${API_INTERNAL_URL:-http://api:8000}
-      # Older name for the same address, read by the share-link preview metadata.
-      - INTERNAL_API_URL=${INTERNAL_API_URL:-${API_INTERNAL_URL:-http://api:8000}}
     depends_on:
       - api
     healthcheck:

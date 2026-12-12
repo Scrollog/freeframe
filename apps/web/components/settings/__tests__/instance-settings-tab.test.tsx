@@ -6,12 +6,7 @@ const GB = 1024 ** 3
 const h = vi.hoisted(() => {
   // Controllable, STABLE `data` reference (mirrors real SWR's cache — a fresh object each
   // render would re-fire the component's effect and clobber the in-progress input).
-  const DEFAULT = {
-    storage_limit_bytes: 0,
-    storage_used_bytes: 1024 ** 3,
-    share_metadata_title: 'FreeFrame',
-    share_metadata_description: 'Collaborative media review and approval platform',
-  }
+  const DEFAULT = { storage_limit_bytes: 0, storage_used_bytes: 1024 ** 3 }
   return {
     DEFAULT,
     data: DEFAULT as
@@ -23,8 +18,6 @@ const h = vi.hoisted(() => {
           compression_level?: number | null
           compression_crf_offset?: number
           compression_level_effective?: number
-          share_metadata_title?: string
-          share_metadata_description?: string
         }
       | undefined,
   }
@@ -118,60 +111,6 @@ describe('InstanceSettingsTab', () => {
       useBrandingStore.setState({ loaded: false, fetchBranding: vi.fn() })
       render(<InstanceSettingsTab />)
       expect(modeSelect()).toBeDisabled()
-    })
-  })
-
-  describe('share link preview', () => {
-    const titleInput = () => screen.getByLabelText(/^title$/i) as HTMLInputElement
-    const descriptionInput = () => screen.getByLabelText(/^description$/i) as HTMLTextAreaElement
-
-    it('shows the saved title and description', () => {
-      render(<InstanceSettingsTab />)
-      expect(titleInput()).toHaveValue('FreeFrame')
-      expect(descriptionInput()).toHaveValue('Collaborative media review and approval platform')
-    })
-
-    it('saves the title on blur, sending only the title', async () => {
-      render(<InstanceSettingsTab />)
-      fireEvent.change(titleInput(), { target: { value: '  Scroll Review  ' } })
-      expect(put).not.toHaveBeenCalled()
-
-      fireEvent.blur(titleInput())
-      await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument())
-      expect(settingsPuts()).toEqual([['/instance/settings', { share_metadata_title: 'Scroll Review' }]])
-    })
-
-    it('saves the description on blur, sending only the description', async () => {
-      render(<InstanceSettingsTab />)
-      fireEvent.change(descriptionInput(), { target: { value: 'Review this cut.' } })
-      fireEvent.blur(descriptionInput())
-
-      await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument())
-      expect(settingsPuts()).toEqual([['/instance/settings', { share_metadata_description: 'Review this cut.' }]])
-    })
-
-    it('makes no PUT when nothing changed', () => {
-      render(<InstanceSettingsTab />)
-      fireEvent.blur(titleInput())
-      fireEvent.blur(descriptionInput())
-      expect(put).not.toHaveBeenCalled()
-    })
-
-    it('shows the error when the save fails', async () => {
-      put.mockRejectedValue(new Error('nope'))
-      render(<InstanceSettingsTab />)
-      fireEvent.change(titleInput(), { target: { value: 'Other' } })
-      fireEvent.blur(titleInput())
-
-      await waitFor(() => expect(screen.getByText('nope')).toBeInTheDocument())
-      expect(screen.queryByText('Saved')).not.toBeInTheDocument()
-    })
-
-    it('is disabled until settings have loaded', () => {
-      h.data = undefined
-      render(<InstanceSettingsTab />)
-      expect(titleInput()).toBeDisabled()
-      expect(descriptionInput()).toBeDisabled()
     })
   })
 

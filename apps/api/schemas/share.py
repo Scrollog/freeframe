@@ -156,11 +156,6 @@ class ShareLinkValidateResponse(BaseModel):
     share_session: Optional[str] = None  # Session token for password-protected links
 
 
-class ShareLinkMetadataResponse(BaseModel):
-    title: str
-    description: str
-
-
 class ShareVerifyRequest(BaseModel):
     """Body for POST /share/{token}/verify.
 
